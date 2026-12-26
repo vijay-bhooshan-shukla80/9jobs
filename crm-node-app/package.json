@@ -1,0 +1,22 @@
+{
+  "name": "9jobs-crm-readonly",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "mongodb": "^6.20.0",
+    "next": "16.5.2",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  }
+}
