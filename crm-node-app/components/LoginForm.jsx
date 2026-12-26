@@ -39,6 +39,9 @@ export default function LoginForm() {
         <input id="password" name="password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
         <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
+      <a className="forgot-password-link" href="https://9jobs.co/admin/forgot-password">
+        Forgot password?
+      </a>
       {message ? <p className="error" role="alert">{message}</p> : null}
     </section>
   </main>;
