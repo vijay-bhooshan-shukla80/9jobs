@@ -12,8 +12,9 @@ function signature(data, secret) {
   return createHmac('sha256', secret).update(data).digest('base64url');
 }
 
-export function issueAdminSession({ email, authVersion }, secret, now = Date.now()) {
-  if (String(email || '').trim().toLowerCase() !== ADMIN_EMAIL || !Number.isInteger(authVersion) || authVersion < 0) {
+export function issueAdminSession({ email, authVersion = 0 }, secret, now = Date.now(), authMethod = 'email-link') {
+  if (String(email || '').trim().toLowerCase() !== ADMIN_EMAIL || !Number.isInteger(authVersion) || authVersion < 0
+      || authMethod !== 'email-link') {
     throw new Error('ADMIN_AUTH_REQUIRED');
   }
   const header = encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
@@ -21,6 +22,7 @@ export function issueAdminSession({ email, authVersion }, secret, now = Date.now
     email: ADMIN_EMAIL,
     role: 'admin',
     authVersion,
+    authMethod,
     iat: Math.floor(now / 1000),
     exp: Math.floor(now / 1000) + SESSION_TTL_SECONDS,
   }));
@@ -41,25 +43,11 @@ export function verifyAdminSession(token, secret, currentAuthVersion = null, now
     const claims = JSON.parse(decode(payload));
     if (parsedHeader.alg !== 'HS256' || parsedHeader.typ !== 'JWT') return null;
     if (claims.role !== 'admin' || claims.email !== ADMIN_EMAIL) return null;
+    if (claims.authMethod !== 'email-link') return null;
     if (!Number.isInteger(claims.authVersion) || (currentAuthVersion !== null && claims.authVersion !== currentAuthVersion)) return null;
     if (!Number.isInteger(claims.exp) || claims.exp <= Math.floor(now / 1000)) return null;
-    return { email: ADMIN_EMAIL, role: 'admin', authVersion: claims.authVersion };
+    return { email: ADMIN_EMAIL, role: 'admin', authVersion: claims.authVersion, authMethod: 'email-link' };
   } catch {
     return null;
   }
-}
-
-// lookupAdmin must perform a projection-only MongoDB read. This helper never
-// writes login counters, timestamps, reset fields, or passwords.
-export async function authenticateAdminReadOnly({ email, password }, { lookupAdmin, comparePassword }) {
-  const normalized = String(email || '').trim().toLowerCase();
-  if (normalized !== ADMIN_EMAIL || typeof password !== 'string' || password.length < 1 || password.length > 1024) {
-    return null;
-  }
-  const account = await lookupAdmin(ADMIN_EMAIL);
-  if (!account || typeof account.passwordHash !== 'string' || !Number.isInteger(Number(account.authVersion || 0))) {
-    return null;
-  }
-  if (!(await comparePassword(password, account.passwordHash))) return null;
-  return { email: ADMIN_EMAIL, authVersion: Number(account.authVersion || 0) };
 }
